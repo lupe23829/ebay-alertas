@@ -35,6 +35,8 @@ PRODUCTOS = [
         ],
 
         "excluir": [
+            "ultra",
+
             "remote only",
             "remote control only",
             "replacement remote",
@@ -304,6 +306,7 @@ def main():
         print("Publicaciones encontradas:", len(items))
 
         nuevos = []
+        mostrados = 0
 
         for item in items:
             titulo = item.get("title", "")
@@ -318,13 +321,15 @@ def main():
             if valido:
                 total_validos += 1
 
-            if len(nuevos) < ITEMS_A_MOSTRAR_EN_LOG:
+            if mostrados < ITEMS_A_MOSTRAR_EN_LOG:
                 estado = "OK" if valido else "NO"
 
                 print(
                     f"[{estado}] {titulo} | "
                     f"{precio} {moneda}"
                 )
+
+                mostrados += 1
 
             if not valido or not item_id:
                 continue
@@ -346,11 +351,15 @@ def main():
 
             url = item.get("itemWebUrl", "")
 
+            try:
+                precio_txt = f"US${float(precio):.2f}"
+            except (TypeError, ValueError):
+                precio_txt = f"{precio} {moneda}"
+
             mensaje = (
-                f"🔥 NUEVA PUBLICACIÓN\n\n"
-                f"{producto['nombre']}\n\n"
-                f"{titulo}\n\n"
-                f"Precio: {precio} {moneda}\n\n"
+                f"🛒 {producto['nombre']}\n\n"
+                f"{titulo}\n"
+                f"Precio: {precio_txt}\n\n"
                 f"{url}"
             )
 
