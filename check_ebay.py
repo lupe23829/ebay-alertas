@@ -6,8 +6,8 @@ import time
 import requests
 
 # -----------------------------------------------------------------
-# CONFIGURACIÓN: productos que querés vigilar.
-# precio_min_usd / precio_max_usd = rango del precio de venta (sin envío).
+# CONFIGURACIÓN DE PRODUCTOS
+# Precio de venta sin envío: USD 50 a USD 85.
 # -----------------------------------------------------------------
 
 PRODUCTOS = [
@@ -16,13 +16,42 @@ PRODUCTOS = [
         "busqueda": "chromecast google tv 4k",
         "precio_min_usd": 50,
         "precio_max_usd": 85,
-        "debe_contener": ["chromecast", "4k"],
+
+        "debe_contener": [
+            "chromecast",
+            "4k",
+        ],
+
         "excluir": [
-            "remote only", "remote control only", "replacement remote",
-            "case for", "cover for", "silicone", "protective",
-            "holder", "bracket", "wall mount", "for chromecast",
-            "compatible", "for parts", "parts only", "broken",
-            "damaged", "not working", "box only", "empty box",
+            # Accesorios y repuestos
+            "remote only",
+            "remote control only",
+            "replacement remote",
+            "case for",
+            "cover for",
+            "silicone",
+            "protective",
+            "holder",
+            "bracket",
+            "wall mount",
+            "for chromecast",
+            "compatible",
+            "for parts",
+            "parts only",
+            "broken",
+            "damaged",
+            "not working",
+            "box only",
+            "empty box",
+
+            # Marcas y dispositivos no deseados
+            "android",
+            "onn",
+            "itv",
+            "infomir",
+            "gd2",
+            "verizon",
+            "technicolor",
         ],
     },
 ]
@@ -60,7 +89,10 @@ def send_telegram(text):
         try:
             resp = requests.post(
                 url,
-                data={"chat_id": TELEGRAM_CHAT_ID, "text": text},
+                data={
+                    "chat_id": TELEGRAM_CHAT_ID,
+                    "text": text
+                },
                 timeout=30,
             )
 
@@ -141,10 +173,18 @@ def buscar(token, producto):
 def titulo_valido(titulo, producto):
     t = titulo.lower()
 
-    if not all(p in t for p in producto["debe_contener"]):
+    # Debe contener todos los términos obligatorios
+    if not all(
+        palabra in t
+        for palabra in producto["debe_contener"]
+    ):
         return False
 
-    if any(x in t for x in producto["excluir"]):
+    # Excluir accesorios, repuestos y marcas no deseadas
+    if any(
+        palabra in t
+        for palabra in producto["excluir"]
+    ):
         return False
 
     return True
@@ -196,8 +236,7 @@ def main():
                 avisados[item_id] = precio
             else:
                 print(
-                    f"El producto no se marcó como avisado: "
-                    f"{titulo}"
+                    f"Producto no marcado como avisado: {titulo}"
                 )
 
         print(
