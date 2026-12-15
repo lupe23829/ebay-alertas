@@ -151,7 +151,6 @@ PRODUCTOS = [
             "empty box"
         ]
     }
-  ]
 ]
 
 
