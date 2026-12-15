@@ -67,7 +67,91 @@ PRODUCTOS = [
             "verizon",
             "technicolor"
         ]
+    },
+PRODUCTOS = [
+    {
+        "nombre": "Chromecast con Google TV 4K",
+        "busqueda": "chromecast google tv 4k",
+
+        "precio_min_usd": 50,
+        "precio_max_usd": 85,
+
+        "debe_contener": [
+            "chromecast",
+            "4k"
+        ],
+
+        "excluir": [
+            "remote only",
+            "remote control only",
+            "replacement remote",
+
+            "case for",
+            "cover for",
+            "silicone",
+            "protective",
+
+            "holder",
+            "bracket",
+            "wall mount",
+            "for chromecast",
+
+            "compatible",
+            "for parts",
+            "parts only",
+            "broken",
+            "damaged",
+            "not working",
+            "box only",
+            "empty box",
+
+            "android",
+            "onn",
+            "itv",
+            "infomir",
+            "gd2",
+            "verizon",
+            "technicolor"
+       ]
+    },
+
+    {
+        "nombre": "Kindle 6\" 16GB Negro (2024)",
+        "busqueda": "kindle 11th gen 16gb 2024 black",
+
+        "precio_min_usd": 40,
+        "precio_max_usd": 100,
+
+        "debe_contener": [
+            "kindle",
+            "16gb"
+        ],
+
+        "excluir": [
+            "2022",
+            "paperwhite",
+            "oasis",
+            "scribe",
+            "colorsoft",
+            "kids",
+
+            "case",
+            "cover",
+            "sleeve",
+            "protector",
+            "charger",
+            "adapter",
+
+            "for parts",
+            "parts only",
+            "broken",
+            "damaged",
+            "not working",
+            "box only",
+            "empty box"
+        ]
     }
+  ]
 ]
 
 
