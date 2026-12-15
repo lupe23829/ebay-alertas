@@ -14,7 +14,7 @@ PRODUCTOS = [
     {
         "nombre": "Chromecast con Google TV 4K",
         "busqueda": "chromecast google tv 4k",
-        "precio_min_usd": 25,
+        "precio_min_usd": 50,
         "precio_max_usd": 85,
         "debe_contener": ["chromecast", "4k"],
         "excluir": [
