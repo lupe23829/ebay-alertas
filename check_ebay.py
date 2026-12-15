@@ -1,13 +1,15 @@
+
 import base64
 import json
 import os
+import time
 import requests
 
 # -----------------------------------------------------------------
-# CONFIGURACIÓN: agregá acá los productos que quieras vigilar.
+# CONFIGURACIÓN: productos que querés vigilar.
 # precio_min_usd / precio_max_usd = rango del precio de venta (sin envío).
-# El mínimo sirve para descartar accesorios baratos.
 # -----------------------------------------------------------------
+
 PRODUCTOS = [
     {
         "nombre": "Chromecast con Google TV 4K",
@@ -50,21 +52,40 @@ def save_state(state):
 def send_telegram(text):
     if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
         print("Faltan secrets de Telegram")
-        return
+        return False
+
     url = f"https://api.telegram.org/bot{TELEGRAM_TOKEN}/sendMessage"
-    resp = requests.post(
-        url,
-        data={"chat_id": TELEGRAM_CHAT_ID, "text": text},
-        timeout=20,
-    )
-    if not resp.ok:
-        print("Error enviando a Telegram:", resp.status_code, resp.text)
+
+    for intento in range(3):
+        try:
+            resp = requests.post(
+                url,
+                data={"chat_id": TELEGRAM_CHAT_ID, "text": text},
+                timeout=30,
+            )
+
+            resp.raise_for_status()
+            print("Mensaje enviado correctamente a Telegram.")
+            return True
+
+        except requests.exceptions.RequestException as error:
+            print(
+                f"Error enviando a Telegram "
+                f"(intento {intento + 1}/3): {error}"
+            )
+
+            if intento < 2:
+                time.sleep(5)
+
+    print("No se pudo enviar el mensaje después de 3 intentos.")
+    return False
 
 
 def get_token():
     cred = base64.b64encode(
         f"{EBAY_CLIENT_ID}:{EBAY_CLIENT_SECRET}".encode()
     ).decode()
+
     resp = requests.post(
         "https://api.ebay.com/identity/v1/oauth2/token",
         headers={
@@ -77,9 +98,11 @@ def get_token():
         },
         timeout=30,
     )
+
     if not resp.ok:
         print("Error pidiendo token a eBay:", resp.status_code, resp.text)
         resp.raise_for_status()
+
     return resp.json()["access_token"]
 
 
@@ -87,7 +110,11 @@ def buscar(token, producto):
     filtro = (
         "price:[%s..%s],priceCurrency:USD,conditions:{NEW},"
         "buyingOptions:{FIXED_PRICE},deliveryCountry:US"
-    ) % (producto["precio_min_usd"], producto["precio_max_usd"])
+    ) % (
+        producto["precio_min_usd"],
+        producto["precio_max_usd"]
+    )
+
     resp = requests.get(
         "https://api.ebay.com/buy/browse/v1/item_summary/search",
         headers={
@@ -103,18 +130,23 @@ def buscar(token, producto):
         },
         timeout=30,
     )
+
     if not resp.ok:
         print("Error en la búsqueda:", resp.status_code, resp.text)
         resp.raise_for_status()
+
     return resp.json().get("itemSummaries", [])
 
 
 def titulo_valido(titulo, producto):
     t = titulo.lower()
+
     if not all(p in t for p in producto["debe_contener"]):
         return False
+
     if any(x in t for x in producto["excluir"]):
         return False
+
     return True
 
 
@@ -128,11 +160,16 @@ def main():
         validos = 0
         nuevos = 0
 
-        print(f"--- Primeros resultados de '{producto['busqueda']}' ---")
+        print(
+            f"--- Primeros resultados de "
+            f"'{producto['busqueda']}' ---"
+        )
+
         for i, item in enumerate(items):
             titulo = item.get("title", "")
             precio = float(item["price"]["value"])
             ok = titulo_valido(titulo, producto)
+
             if i < ITEMS_A_MOSTRAR_EN_LOG:
                 marca = "OK " if ok else "NO "
                 print(f"{marca} US${precio:.2f} | {titulo[:90]}")
@@ -142,25 +179,38 @@ def main():
 
             validos += 1
             item_id = item["itemId"]
+
             if item_id in avisados:
                 continue
 
             nuevos += 1
-            send_telegram(
+
+            enviado = send_telegram(
                 f"🛒 {producto['nombre']}\n\n"
                 f"{titulo}\n"
                 f"Precio: US${precio:.2f}\n\n"
                 f"{item.get('itemWebUrl', '')}"
             )
-            avisados[item_id] = precio
+
+            if enviado:
+                avisados[item_id] = precio
+            else:
+                print(
+                    f"El producto no se marcó como avisado: "
+                    f"{titulo}"
+                )
 
         print(
-            f"{producto['nombre']}: resultados={len(items)} "
-            f"validos={validos} avisos_nuevos={nuevos}"
+            f"{producto['nombre']}: "
+            f"resultados={len(items)} "
+            f"validos={validos} "
+            f"avisos_nuevos={nuevos}"
         )
 
     if len(avisados) > MAX_ITEMS_EN_ESTADO:
-        avisados = dict(list(avisados.items())[-MAX_ITEMS_EN_ESTADO:])
+        avisados = dict(
+            list(avisados.items())[-MAX_ITEMS_EN_ESTADO:]
+        )
 
     state["avisados"] = avisados
     save_state(state)
