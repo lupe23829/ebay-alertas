@@ -21,6 +21,18 @@ MAX_ITEMS_EN_ESTADO = 500
 ITEMS_A_MOSTRAR_EN_LOG = 15
 
 
+# ==========================================
+# PARÁMETROS PARA CALCULAR LA GANANCIA
+# (actualizá DOLAR_ARS cuando cambie)
+# ==========================================
+
+DOLAR_ARS = 1655              # dólar oficial (venta)
+COMISION_ML = 0.15            # 15% de comisión
+IVA_SOBRE_COMISION = 0.21     # 21% sobre la comisión
+COSTO_FIJO_ML_ARS = 7300      # costo fijo por venta
+ENVIO_USD_POR_KG = 50         # envío desde EEUU
+
+
 PRODUCTOS = [
     {
         "nombre": "Chromecast con Google TV 4K",
@@ -28,6 +40,11 @@ PRODUCTOS = [
 
         "precio_min_usd": 50,
         "precio_max_usd": 85,
+
+        # Con 0 no se calcula la ganancia en el mensaje.
+        # Cuando quieras activarlo, poné tus números reales.
+        "precio_venta_ars": 0,
+        "peso_kg": 0,
 
         "debe_contener": [
             "chromecast",
@@ -77,6 +94,9 @@ PRODUCTOS = [
         "precio_min_usd": 40,
         "precio_max_usd": 80,
 
+        "precio_venta_ars": 328000,
+        "peso_kg": 0.2,
+
         "debe_contener": [
             "kindle",
             "16gb"
@@ -107,6 +127,35 @@ PRODUCTOS = [
         ]
     }
 ]
+
+
+# ==========================================
+# CÁLCULO DE GANANCIA
+# ==========================================
+
+def fmt_ars(valor):
+    signo = "-" if valor < 0 else ""
+    return f"{signo}${abs(valor):,.0f}".replace(",", ".")
+
+
+def armar_texto_ganancia(producto, precio_ebay_usd):
+    venta = producto["precio_venta_ars"]
+
+    comision = venta * COMISION_ML
+    iva_comision = comision * IVA_SOBRE_COMISION
+    neto_ml = venta - comision - iva_comision - COSTO_FIJO_ML_ARS
+
+    envio_usd = producto.get("peso_kg", 0) * ENVIO_USD_POR_KG
+    costo_usd = precio_ebay_usd + envio_usd
+    costo_ars = costo_usd * DOLAR_ARS
+
+    ganancia_ars = neto_ml - costo_ars
+    ganancia_usd = ganancia_ars / DOLAR_ARS
+
+    return (
+        f"\n\nPrecio de venta: {fmt_ars(venta)}\n"
+        f"Ganancia: US${ganancia_usd:.2f}"
+    )
 
 
 # ==========================================
@@ -352,16 +401,22 @@ def main():
             url = item.get("itemWebUrl", "")
 
             try:
-                precio_txt = f"US${float(precio):.2f}"
+                precio_num = float(precio)
+                precio_txt = f"US${precio_num:.2f}"
             except (TypeError, ValueError):
+                precio_num = None
                 precio_txt = f"{precio} {moneda}"
 
             mensaje = (
                 f"🛒 {producto['nombre']}\n\n"
                 f"{titulo}\n"
-                f"Precio: {precio_txt}\n\n"
-                f"{url}"
+                f"Precio: {precio_txt}"
             )
+
+            if precio_num is not None and producto.get("precio_venta_ars", 0) > 0:
+                mensaje += armar_texto_ganancia(producto, precio_num)
+
+            mensaje += f"\n\n{url}"
 
             enviado = send_telegram(mensaje)
 
