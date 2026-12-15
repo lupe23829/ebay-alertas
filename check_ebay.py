@@ -120,7 +120,7 @@ PRODUCTOS = [
         "busqueda": "kindle 11th gen 16gb 2024 black",
 
         "precio_min_usd": 40,
-        "precio_max_usd": 100,
+        "precio_max_usd": 80,
 
         "debe_contener": [
             "kindle",
