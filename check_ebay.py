@@ -1,4 +1,3 @@
-
 import base64
 import json
 import os
@@ -67,52 +66,6 @@ PRODUCTOS = [
             "verizon",
             "technicolor"
         ]
-    },
-PRODUCTOS = [
-    {
-        "nombre": "Chromecast con Google TV 4K",
-        "busqueda": "chromecast google tv 4k",
-
-        "precio_min_usd": 50,
-        "precio_max_usd": 85,
-
-        "debe_contener": [
-            "chromecast",
-            "4k"
-        ],
-
-        "excluir": [
-            "remote only",
-            "remote control only",
-            "replacement remote",
-
-            "case for",
-            "cover for",
-            "silicone",
-            "protective",
-
-            "holder",
-            "bracket",
-            "wall mount",
-            "for chromecast",
-
-            "compatible",
-            "for parts",
-            "parts only",
-            "broken",
-            "damaged",
-            "not working",
-            "box only",
-            "empty box",
-
-            "android",
-            "onn",
-            "itv",
-            "infomir",
-            "gd2",
-            "verizon",
-            "technicolor"
-       ]
     },
 
     {
