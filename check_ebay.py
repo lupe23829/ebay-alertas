@@ -5,24 +5,29 @@ import requests
 
 # -----------------------------------------------------------------
 # CONFIGURACIÓN: agregá acá los productos que quieras vigilar.
-# precio_max_usd = tope del precio de venta (sin envío)
+# precio_min_usd / precio_max_usd = rango del precio de venta (sin envío).
+# El mínimo sirve para descartar accesorios baratos.
 # -----------------------------------------------------------------
 PRODUCTOS = [
     {
         "nombre": "Chromecast con Google TV 4K",
         "busqueda": "chromecast google tv 4k",
+        "precio_min_usd": 25,
         "precio_max_usd": 85,
         "debe_contener": ["chromecast", "4k"],
         "excluir": [
-            "remote", "control", "case", "cover", "funda", "stand",
-            "mount", "cable", "adapter", "box only", "for parts",
-            "parts", "broken", "damaged", "read description",
+            "remote only", "remote control only", "replacement remote",
+            "case for", "cover for", "silicone", "protective",
+            "holder", "bracket", "wall mount", "for chromecast",
+            "compatible", "for parts", "parts only", "broken",
+            "damaged", "not working", "box only", "empty box",
         ],
     },
 ]
 
 STATE_FILE = "state.json"
 MAX_ITEMS_EN_ESTADO = 500
+ITEMS_A_MOSTRAR_EN_LOG = 15
 
 EBAY_CLIENT_ID = os.environ.get("EBAY_CLIENT_ID")
 EBAY_CLIENT_SECRET = os.environ.get("EBAY_CLIENT_SECRET")
@@ -80,9 +85,9 @@ def get_token():
 
 def buscar(token, producto):
     filtro = (
-        "price:[..%s],priceCurrency:USD,conditions:{NEW},"
+        "price:[%s..%s],priceCurrency:USD,conditions:{NEW},"
         "buyingOptions:{FIXED_PRICE},deliveryCountry:US"
-    ) % producto["precio_max_usd"]
+    ) % (producto["precio_min_usd"], producto["precio_max_usd"])
     resp = requests.get(
         "https://api.ebay.com/buy/browse/v1/item_summary/search",
         headers={
@@ -123,13 +128,16 @@ def main():
         validos = 0
         nuevos = 0
 
-        for item in items:
+        print(f"--- Primeros resultados de '{producto['busqueda']}' ---")
+        for i, item in enumerate(items):
             titulo = item.get("title", "")
-            if not titulo_valido(titulo, producto):
-                continue
-
             precio = float(item["price"]["value"])
-            if precio > producto["precio_max_usd"]:
+            ok = titulo_valido(titulo, producto)
+            if i < ITEMS_A_MOSTRAR_EN_LOG:
+                marca = "OK " if ok else "NO "
+                print(f"{marca} US${precio:.2f} | {titulo[:90]}")
+
+            if not ok:
                 continue
 
             validos += 1
