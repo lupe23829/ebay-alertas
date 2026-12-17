@@ -23,17 +23,16 @@ ITEMS_A_MOSTRAR_EN_LOG = 15
 
 # ==========================================
 # PARÁMETROS DE COSTOS Y GANANCIA
-# (actualizá DOLAR_ARS cuando cambie)
 # ==========================================
 
-DOLAR_ARS = 1650              # dólar del día
-COMISION_ML = 0.15            # 15% de comisión de Mercado Libre
-COSTO_FIJO_ML_ARS = 7300      # costo fijo por venta
-ENVIO_USD_POR_KG = 50         # envío desde EEUU a Argentina
+DOLAR_ARS = 1650
+COMISION_ML = 0.15
+COSTO_FIJO_ML_ARS = 7300
+ENVIO_USD_POR_KG = 50
 
-TAX_EEUU = 0.07               # tax de EEUU (7%)
-TAX_INCLUYE_ENVIO = False     # True = el tax también se aplica al envío
-AVISAR_SIN_ENVIO = True       # False = ignorar publicaciones sin envío informado
+TAX_EEUU = 0.07
+TAX_INCLUYE_ENVIO = False
+AVISAR_SIN_ENVIO = True
 
 
 PRODUCTOS = [
@@ -41,15 +40,11 @@ PRODUCTOS = [
         "nombre": "Chromecast con Google TV 4K",
         "busqueda": "chromecast google tv 4k",
 
-        # Filtro de eBay sobre el precio del producto
         "precio_min_usd": 50,
         "precio_max_usd": 95,
 
-        # Tope del TOTAL: producto + envío + tax
         "precio_max_total_usd": 95,
 
-        # Con 0 no se calcula la ganancia en el mensaje.
-        # Cuando quieras activarlo, poné tus números reales.
         "precio_venta_ars": 0,
         "peso_kg": 0,
 
@@ -60,21 +55,17 @@ PRODUCTOS = [
 
         "excluir": [
             "ultra",
-
             "remote only",
             "remote control only",
             "replacement remote",
-
             "case for",
             "cover for",
             "silicone",
             "protective",
-
             "holder",
             "bracket",
             "wall mount",
             "for chromecast",
-
             "compatible",
             "for parts",
             "parts only",
@@ -83,7 +74,6 @@ PRODUCTOS = [
             "not working",
             "box only",
             "empty box",
-
             "android",
             "onn",
             "itv",
@@ -116,14 +106,12 @@ PRODUCTOS = [
             "scribe",
             "colorsoft",
             "kids",
-
             "case",
             "cover",
             "sleeve",
             "protector",
             "charger",
             "adapter",
-
             "for parts",
             "parts only",
             "broken",
@@ -138,14 +126,11 @@ PRODUCTOS = [
         "nombre": "DJI Mic Mini 2 TX + 1 Mobile RX USB-C",
         "busqueda": "dji mic mini wireless microphone 2 tx 1 mobile rx usb-c",
 
-        # Filtro de eBay sobre el precio del producto
         "precio_min_usd": 15,
         "precio_max_usd": 40,
 
-        # Tope del TOTAL: producto + envío + tax
         "precio_max_total_usd": 40,
 
-        # Con 0 no se calcula la ganancia en el mensaje.
         "precio_venta_ars": 0,
         "peso_kg": 0,
 
@@ -155,13 +140,10 @@ PRODUCTOS = [
         ],
 
         "excluir": [
-            # Otras versiones del kit
             "1tx",
             "1 tx",
             "single",
             "lightning",
-
-            # Accesorios
             "for dji",
             "windscreen",
             "wind screen",
@@ -203,8 +185,6 @@ PRODUCTOS = [
             "tx only",
             "case only",
             "compatible",
-
-            # Estado / no sirve
             "for parts",
             "parts only",
             "broken",
@@ -228,23 +208,31 @@ def fmt_ars(valor):
 
 def costo_envio_ebay(item):
     """Envío de la publicación (USD). None si eBay no lo informa."""
+
     costos = []
+
     for opcion in item.get("shippingOptions") or []:
         costo = opcion.get("shippingCost") or {}
+
         if costo.get("currency", "USD") != "USD":
             continue
+
         try:
             costos.append(float(costo["value"]))
         except (KeyError, TypeError, ValueError):
             continue
+
     return min(costos) if costos else None
 
 
 def total_ebay_usd(precio, envio):
     """Producto + envío + tax de EEUU."""
+
     envio = envio or 0
+
     if TAX_INCLUYE_ENVIO:
         return (precio + envio) * (1 + TAX_EEUU)
+
     return precio * (1 + TAX_EEUU) + envio
 
 
@@ -252,6 +240,7 @@ def calcular_ganancia_usd(producto, precio_ebay_usd):
     """
     (venta - 15% - 7300 - costo x 1,07 x dólar - peso x 50 x dólar) / dólar
     """
+
     venta = producto["precio_venta_ars"]
     peso = producto.get("peso_kg", 0)
 
@@ -269,6 +258,7 @@ def calcular_ganancia_usd(producto, precio_ebay_usd):
 
 
 def armar_texto_ganancia(producto, precio_ebay_usd):
+
     venta = producto["precio_venta_ars"]
     ganancia_usd = calcular_ganancia_usd(producto, precio_ebay_usd)
 
@@ -283,14 +273,17 @@ def armar_texto_ganancia(producto, precio_ebay_usd):
 # ==========================================
 
 def load_state():
+
     try:
         with open(STATE_FILE, "r", encoding="utf-8") as f:
             return json.load(f)
+
     except (FileNotFoundError, json.JSONDecodeError):
         return {}
 
 
 def save_state(state):
+
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(state, f, indent=2)
 
@@ -300,6 +293,7 @@ def save_state(state):
 # ==========================================
 
 def send_telegram(text):
+
     if not TELEGRAM_TOKEN or not TELEGRAM_CHAT_ID:
         print("Faltan las credenciales de Telegram.")
         return False
@@ -312,6 +306,7 @@ def send_telegram(text):
     }
 
     for intento in range(1, 4):
+
         try:
             response = requests.post(
                 url,
@@ -325,6 +320,7 @@ def send_telegram(text):
             return True
 
         except requests.exceptions.RequestException as e:
+
             print(
                 f"Error enviando Telegram "
                 f"(intento {intento}/3): {e}"
@@ -342,6 +338,7 @@ def send_telegram(text):
 # ==========================================
 
 def get_token():
+
     if not EBAY_CLIENT_ID or not EBAY_CLIENT_SECRET:
         raise ValueError("Faltan las credenciales de eBay.")
 
@@ -383,6 +380,7 @@ def get_token():
 # ==========================================
 
 def buscar(token, producto):
+
     url = (
         "https://api.ebay.com/buy/browse/v1/"
         "item_summary/search"
@@ -395,7 +393,7 @@ def buscar(token, producto):
         f"price:[{precio_min}..{precio_max}],"
         "priceCurrency:USD,"
         "conditions:{NEW},"
-        "buyingOptions:{FIXED_PRICE},"
+        "buyingOptions:{FIXED_PRICE|BEST_OFFER},"
         "deliveryCountry:US,"
         "itemLocationCountry:US"
     )
@@ -433,6 +431,7 @@ def buscar(token, producto):
 # ==========================================
 
 def titulo_valido(titulo, producto):
+
     titulo = titulo.lower()
 
     for palabra in producto["debe_contener"]:
@@ -451,6 +450,7 @@ def titulo_valido(titulo, producto):
 # ==========================================
 
 def main():
+
     print("Iniciando chequeo de eBay...")
 
     state = load_state()
@@ -464,6 +464,7 @@ def main():
     total_nuevos = 0
 
     for producto in PRODUCTOS:
+
         print("\n--------------------------------")
         print("Producto:", producto["nombre"])
         print("--------------------------------")
@@ -479,6 +480,7 @@ def main():
         limite_total = producto.get("precio_max_total_usd")
 
         for item in items:
+
             titulo = item.get("title", "")
             item_id = item.get("itemId")
 
@@ -494,16 +496,36 @@ def main():
             envio = costo_envio_ebay(item)
             total = None
 
-            valido = titulo_valido(titulo, producto)
+            # Identificar modalidad de compra.
+            opciones_compra = set(item.get("buyingOptions") or [])
 
-            # Tope del total (producto + envío + tax)
+            acepta_ofertas = "BEST_OFFER" in opciones_compra
+
+            # Excluir publicaciones que sean subastas.
+            formato_compra_valido = (
+                "AUCTION" not in opciones_compra
+                and bool(
+                    {"FIXED_PRICE", "BEST_OFFER"} & opciones_compra
+                )
+            )
+
+            valido = (
+                titulo_valido(titulo, producto)
+                and formato_compra_valido
+            )
+
+            # Mantener el mismo tope total para ambas modalidades.
             if valido and limite_total:
+
                 if precio_num is None:
                     valido = False
+
                 elif envio is None and not AVISAR_SIN_ENVIO:
                     valido = False
+
                 else:
                     total = total_ebay_usd(precio_num, envio)
+
                     if total > limite_total:
                         valido = False
 
@@ -511,9 +533,17 @@ def main():
                 total_validos += 1
 
             if mostrados < ITEMS_A_MOSTRAR_EN_LOG:
+
                 estado = "OK" if valido else "NO"
-                envio_log = f"{envio:.2f}" if envio is not None else "?"
-                total_log = f" | total: {total:.2f}" if total is not None else ""
+
+                envio_log = (
+                    f"{envio:.2f}" if envio is not None else "?"
+                )
+
+                total_log = (
+                    f" | total: {total:.2f}"
+                    if total is not None else ""
+                )
 
                 print(
                     f"[{estado}] {titulo} | "
@@ -532,16 +562,19 @@ def main():
                 "item": item,
                 "precio": precio_num,
                 "envio": envio,
-                "total": total
+                "total": total,
+                "acepta_ofertas": acepta_ofertas
             })
 
         print("Publicaciones nuevas válidas:", len(nuevos))
 
         for nuevo in nuevos:
+
             item = nuevo["item"]
             precio_num = nuevo["precio"]
             envio = nuevo["envio"]
             total = nuevo["total"]
+            acepta_ofertas = nuevo["acepta_ofertas"]
 
             titulo = item.get("title", "")
             item_id = item.get("itemId")
@@ -552,27 +585,44 @@ def main():
             else:
                 precio_txt = "N/A"
 
+            tipo_publicacion = (
+                "ACEPTA OFERTAS"
+                if acepta_ofertas
+                else "PRECIO FIJO"
+            )
+
             mensaje = (
-                f"🛒 {producto['nombre']}\n\n"
+                f"🛒 {producto['nombre']}\n"
+                f"Modalidad: {tipo_publicacion}\n\n"
                 f"{titulo}\n"
                 f"Precio: {precio_txt}"
             )
 
-            # Productos con tope de total: mostrar envío y total
+            # Mostrar envío y total cuando corresponda.
             if limite_total and total is not None:
+
                 if envio is not None:
+
                     mensaje += (
                         f"\nEnvío: US${envio:.2f}"
                         f"\nTotal con envío y tax: US${total:.2f}"
                     )
+
                 else:
+
                     mensaje += (
                         f"\nEnvío: a confirmar"
                         f"\nTotal con tax (sin envío): US${total:.2f}"
                     )
 
-            if precio_num is not None and producto.get("precio_venta_ars", 0) > 0:
-                mensaje += armar_texto_ganancia(producto, precio_num)
+            if (
+                precio_num is not None
+                and producto.get("precio_venta_ars", 0) > 0
+            ):
+                mensaje += armar_texto_ganancia(
+                    producto,
+                    precio_num
+                )
 
             mensaje += f"\n\n{url}"
 
@@ -584,7 +634,7 @@ def main():
 
         print("Chequeo terminado para:", producto["nombre"])
 
-    # Conservar solamente los últimos 500 IDs
+    # Conservar solamente los últimos 500 IDs.
     avisados = avisados[-MAX_ITEMS_EN_ESTADO:]
 
     state["avisados"] = avisados
