@@ -1,3 +1,4 @@
+
 import base64
 import json
 import os
@@ -404,26 +405,44 @@ def buscar(token, producto):
         "X-EBAY-C-ENDUSERCTX": "contextualLocation=country=US"
     }
 
-    params = {
-        "q": producto["busqueda"],
-        "filter": filtros,
-        "sort": "price",
-        "limit": 50
-    }
+    resultados = []
+    limite_por_pagina = 50
+    max_resultados = 200
 
-    response = requests.get(
-        url,
-        headers=headers,
-        params=params,
-        timeout=30
-    )
+    for offset in range(0, max_resultados, limite_por_pagina):
 
-    if not response.ok:
-        print("Error buscando en eBay:", response.text)
+        params = {
+            "q": producto["busqueda"],
+            "filter": filtros,
+            "sort": "price",
+            "limit": limite_por_pagina,
+            "offset": offset
+        }
 
-    response.raise_for_status()
+        response = requests.get(
+            url,
+            headers=headers,
+            params=params,
+            timeout=30
+        )
 
-    return response.json().get("itemSummaries", [])
+        if not response.ok:
+            print("Error buscando en eBay:", response.text)
+
+        response.raise_for_status()
+
+        pagina = response.json().get("itemSummaries", [])
+        resultados.extend(pagina)
+
+        print(
+            f"Página de eBay: {offset // limite_por_pagina + 1} "
+            f"| resultados acumulados: {len(resultados)}"
+        )
+
+        if len(pagina) < limite_por_pagina:
+            break
+
+    return resultados
 
 
 # ==========================================
