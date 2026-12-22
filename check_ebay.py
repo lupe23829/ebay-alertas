@@ -381,7 +381,7 @@ def buscar(token, producto):
     headers = {
         "Authorization": f"Bearer {token}",
         "X-EBAY-C-MARKETPLACE-ID": "EBAY_US",
-        "X-EBAY-C-ENDUSERCTX": "contextualLocation=country=US"
+        "X-EBAY-C-ENDUSERCTX": "contextualLocation=country%3DUS%2Czip%3D33027"
     }
 
     resultados = []
