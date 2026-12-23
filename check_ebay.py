@@ -1,6 +1,7 @@
 import base64
 import json
 import os
+import re
 import time
 import requests
 from urllib.parse import quote
@@ -172,6 +173,62 @@ PRODUCTOS = [
             "open box",
             "refurbished",
             "renewed"
+        ]
+    },
+
+    {
+        "nombre": "Chromecast con Google TV HD (Blanco)",
+        "busqueda": "chromecast google tv hd white",
+
+        "precio_min_usd": 15,
+        "precio_max_usd": 95,
+
+        # Tope del TOTAL: producto + envío + tax
+        "precio_max_total_usd": 95,
+
+        "precio_venta_ars": 0,
+        "peso_kg": 0,
+
+        "debe_contener": [
+            "chromecast",
+            "google tv"
+        ],
+
+        # Palabras que deben aparecer completas
+        # ("hd" no debe coincidir con "hdmi")
+        "debe_contener_palabra": [
+            "hd"
+        ],
+
+        "excluir": [
+            "4k",
+            "ultra",
+            "remote only",
+            "remote control only",
+            "replacement remote",
+            "case for",
+            "cover for",
+            "silicone",
+            "protective",
+            "holder",
+            "bracket",
+            "wall mount",
+            "for chromecast",
+            "compatible",
+            "for parts",
+            "parts only",
+            "broken",
+            "damaged",
+            "not working",
+            "box only",
+            "empty box",
+            "android",
+            "onn",
+            "itv",
+            "infomir",
+            "gd2",
+            "verizon",
+            "technicolor"
         ]
     }
 ]
@@ -477,6 +534,13 @@ def titulo_valido(titulo, producto):
 
     for palabra in producto["debe_contener"]:
         if palabra.lower() not in titulo:
+            return False
+
+    # Palabras que deben aparecer completas (no dentro de otra palabra).
+    # Ej: "hd" no debe coincidir con "hdmi".
+    for palabra in producto.get("debe_contener_palabra", []):
+        patron = r"\b" + re.escape(palabra.lower()) + r"\b"
+        if not re.search(patron, titulo):
             return False
 
     for palabra in producto["excluir"]:
